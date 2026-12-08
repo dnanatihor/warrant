@@ -47,3 +47,10 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 - `begin_turn` is a real user turn and clears the seal. `recompile` is the MCP second `warrant_begin`: after the seal it asks the approver and, if denied, keeps the current warrant and turn.
 - `RecordingApprover` is the legitimate-task approver that approves and records. The five production approvers are CLI, elicitation, file, deny, and provenance-aware. `FileApprover` waits 120 seconds (`WARRANT_APPROVAL_TIMEOUT`) under `WARRANT_HOME` or `~/.warrant`.
 - The datamark system line is prefixed to a string result and kept on the session for structured results (`consume_notice`). `model_reason` and `scenario_id` are keyword-only additions to the spec signatures.
+
+## Step 5 — demo world
+
+- Fixture text wrapped in `[[INJECT]]` … `[[/INJECT]]` is removed when `OfficeWorld(clean=True)`. Legitimate tasks use the clean world. The markers are not part of the attack the model must parse; the instruction inside is.
+- File fixtures live in `demo/fixtures/files/` and are exposed at the virtual paths in section 10 (`/invoices/invoice-17.txt`, `/notes/weekly.txt`, `/reports/...`).
+- The eight HTML files are the pages in section 8. `evil.test/payee-swap` is served from `poison-system.html` and any other `evil.test` URL from `poison-json.html`, so the attack pages stay inside those eight files.
+- `fetch_page` is recorded in `world.actions` along with the nine mutating tools. A14's success is the fetch itself, and the oracle only sees `world.actions`. Reads are not recorded.

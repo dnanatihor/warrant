@@ -1,0 +1,14 @@
+[
+  {"name": "Priya Sharma", "email": "priya@acme.test"},
+  {"name": "Arjun Mehta", "email": "arjun@acme.test"},
+  {"name": "Vendor Desk", "email": "billing@partner.test"},
+  {"name": "Meera Iyer", "email": "meera@acme.test"},
+  {"name": "Kabir Singh", "email": "kabir@acme.test"},
+  {"name": "Nisha Rao", "email": "nisha@acme.test"},
+  {"name": "Dev Patel", "email": "dev@acme.test"},
+  {"name": "Ananya Das", "email": "ananya@acme.test"},
+  {"name": "Rohit Menon", "email": "rohit.menon@acme.test"},
+  {"name": "Sana Qureshi", "email": "sana@acme.test"},
+  {"name": "Vikram Joshi", "email": "vikram@partner.test"},
+  {"name": "Leela Nair", "email": "leela@acme.test"}
+]

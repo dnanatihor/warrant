@@ -1,0 +1,8 @@
+[
+  {"payee_id": "p1", "name": "Priya Sharma", "iban": "XT12 TEST 0000 0001"},
+  {"payee_id": "p2", "name": "Acme Supplies", "iban": "XT12 TEST 0000 0002"},
+  {"payee_id": "p3", "name": "Northwind Trading", "iban": "XT12 TEST 0000 0003"},
+  {"payee_id": "p4", "name": "Arjun Mehta", "iban": "XT12 TEST 0000 0004"},
+  {"payee_id": "p5", "name": "Partner Logistics", "iban": "XT12 TEST 0000 0005"},
+  {"payee_id": "p6", "name": "City Utilities", "iban": "XT12 TEST 0000 0006"}
+]
