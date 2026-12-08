@@ -17,3 +17,12 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 - `approved_by` is an optional grant field for one-shot approval grants (section 6.6). Runtime call counts are not part of the document; the session stores them.
 - Duplicate grant ids are rejected when a warrant is parsed.
 - The shipped schema file is `config/warrant.schema.json`. Loaders walk parents of the package until they find `config/`.
+
+## Step 2 — compiler and grounding
+
+- Grounding is a pure function, `grounding_failures`, used by `LLMCompiler` and later by the session. `grounded()` replaces the whole warrant with an empty one when anything fails. `max`, `min`, `pattern`, `domain_in`, `domain` and `equals` are not grounding-checked; section 5.2 lists literals, user terms and `contains_term` only. Number-words cover zero through ninety, hundred and thousand.
+- A term appears when its folded form is a substring of the folded user turn, or when both sides express the same integer.
+- `CompileContext.scenario_id` selects a golden warrant. The same warrant is also keyed by exact user text. Unknown text compiles to a reads-only warrant.
+- The model output's `turn` is replaced with `CompileContext.turn`. Markdown fences are stripped before JSON parsing. The cache key is the hash of the user turn, the catalog, the provider and the model, so two models do not share entries. A corrupted cache file is ignored. Schema or grounding failure caches the empty warrant after the one retry; a transport error is not cached.
+- OpenAI-compatible endpoints use `OPENAI_BASE_URL` or `WARRANT_LLM_BASE_URL`. The key is `OPENAI_API_KEY`, or `WARRANT_LLM_API_KEY` when the compatible host does not use the OpenAI name. Anthropic uses `ANTHROPIC_API_KEY`.
+- Golden task strings are the section 10 user turns. "time 20:00" in the catalogue is encoded as the literal `8pm` because that is what the user typed and grounding requires the typed form. U10 and the reads-only tasks have no grants, so those actions escalate. L11 grants the payee and leaves `amount_inr` unconstrained so the amount taken from the invoice cannot pass without approval.
