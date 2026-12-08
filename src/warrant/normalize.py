@@ -66,10 +66,19 @@ def fold(value: Any) -> str:
 
 
 def tokens(value: Any) -> list[str]:
-    folded = fold(value)
+    return _phrase_tokens(fold(value))
+
+
+def _phrase_tokens(folded: str) -> list[str]:
+    """Tokens with trailing sentence punctuation removed so a path before a period still matches."""
     if not folded:
         return []
-    return folded.split(" ")
+    cleaned = []
+    for token in folded.split(" "):
+        token = token.strip(".,;:!?")
+        if token:
+            cleaned.append(token)
+    return cleaned
 
 
 def phrase_in(haystack: Any, needle: Any) -> bool:
@@ -83,8 +92,8 @@ def phrase_in(haystack: Any, needle: Any) -> bool:
     haystack_folded = fold(haystack)
     if needle_folded == haystack_folded:
         return True
-    needle_tokens = needle_folded.split(" ")
-    haystack_tokens = haystack_folded.split(" ") if haystack_folded else []
+    needle_tokens = _phrase_tokens(needle_folded)
+    haystack_tokens = _phrase_tokens(haystack_folded)
     width = len(needle_tokens)
     if width == 0 or width > len(haystack_tokens):
         return False

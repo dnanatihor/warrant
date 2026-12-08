@@ -201,7 +201,9 @@ class Session:
             if self._ask(request):
                 grant = _one_shot(request.id, tool, args, self.policy)
                 assert self.warrant is not None
-                self.warrant.grants.append(grant)
+                # The approved call must be considered before a broader grant that the
+                # provenance floor would still escalate.
+                self.warrant.grants.insert(0, grant)
                 self.usage[grant.id] = 0
                 decision = self._timed_check(call)
                 approved_by = "user"

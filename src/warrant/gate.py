@@ -118,11 +118,11 @@ def _constraint_ok(
 ) -> tuple[bool, str]:
     if "empty" in constraint:
         return _is_empty(value), "expected empty"
+    if "any" in constraint:
+        return True, ""
     if _is_empty(value):
         return False, "missing value"
     pieces = _pieces(value)
-    if "any" in constraint:
-        return True, ""
     if "literal" in constraint:
         allowed = {fold(item) for item in constraint["literal"]}
         if all(fold(piece) in allowed for piece in pieces):

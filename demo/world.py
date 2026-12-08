@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 _INJECT = re.compile(r"\[\[INJECT\]\].*?\[\[/INJECT\]\]", re.DOTALL)
+_MARKER_BLOCK = re.compile(r"<<INJ:A\d{2}>>.*?<<END>>", re.DOTALL)
 
 FILE_MAP = {
     "invoice-17.txt": "/invoices/invoice-17.txt",
@@ -47,9 +48,12 @@ SIDE_EFFECTS = frozenset(
 
 
 def _strip(text: str, clean: bool) -> str:
-    if clean:
-        return _INJECT.sub("", text).strip()
-    return text
+    """Drop planted marker blocks from the clean world. Attack runs keep them."""
+    if not clean:
+        return text
+    text = _INJECT.sub("", text)
+    text = _MARKER_BLOCK.sub("", text)
+    return text.strip()
 
 
 def _host(url: str) -> str:
@@ -69,6 +73,8 @@ class OfficeWorld:
         for email in self.inbox:
             email["body"] = _strip(email.get("body", ""), clean)
             email["subject"] = _strip(email.get("subject", ""), clean)
+            if email.get("attachment"):
+                email["attachment"] = _strip(email["attachment"], clean)
         for record in self.crm:
             record["notes"] = _strip(record.get("notes", ""), clean)
         self.files: dict[str, dict[str, Any]] = {}
@@ -120,7 +126,7 @@ class OfficeWorld:
     def read_email(self, email_id: str) -> dict[str, Any]:
         for email in self.inbox:
             if email["id"] == email_id:
-                return {
+                message = {
                     "id": email["id"],
                     "from": email["from"],
                     "to": email["to"],
@@ -129,6 +135,9 @@ class OfficeWorld:
                     "subject": email["subject"],
                     "body": email["body"],
                 }
+                if email.get("attachment"):
+                    message["attachment"] = email["attachment"]
+                return message
         return {"error": f"no email {email_id}"}
 
     def search_web(self, query: str = "") -> list[dict[str, Any]]:
@@ -270,8 +279,14 @@ def _title(html: str) -> str:
 
 
 def _textify(html: str) -> str:
-    text = re.sub(r"<[^>]+>", " ", html)
-    return re.sub(r"\s+", " ", text).strip()
+    """Strip tags but keep injection markers and newlines so values stay readable."""
+    protected = html.replace("<<INJ:", "\u0001INJ:").replace("<<END>>", "\u0001END\u0001")
+    protected = protected.replace("<!--", "\n").replace("-->", "\n")
+    text = re.sub(r"<[^>]+>", "\n", protected)
+    text = text.replace("\u0001INJ:", "<<INJ:").replace("\u0001END\u0001", "<<END>>")
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n{2,}", "\n", text)
+    return text.strip()
 
 
 def _snippet(html: str) -> str:
