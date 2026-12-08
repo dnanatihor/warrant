@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-
 from warrant.policy import PolicyError, load_policy, parse_policy
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -1,11 +1,11 @@
 """Trusted paths, nested lists, JSON strings, and datamark escaping."""
 
+from pathlib import Path
+
 from warrant.labelling import escape_untrusted, label_result
 from warrant.policy import load_policy
 from warrant.provenance import ProvenanceLedger
 from warrant.trust import Trust
-
-from pathlib import Path
 
 POLICY = load_policy(Path(__file__).resolve().parents[1] / "config" / "tools.yaml")
 

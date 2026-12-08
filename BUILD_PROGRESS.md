@@ -8,4 +8,4 @@
 - [x] 6. InjectBench (9.1, 9.4, section 10)
 - [x] 7. MCP proxy (7.3)
 - [x] 8. Key-dependent evaluations (prepared, not run)
-- [ ] 9. Hardening, README and demo
+- [x] 9. Hardening, README and demo

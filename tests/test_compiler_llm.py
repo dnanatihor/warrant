@@ -6,7 +6,6 @@ import json
 import os
 
 import pytest
-
 from warrant.compiler import (
     SYSTEM_PROMPT,
     CompileContext,

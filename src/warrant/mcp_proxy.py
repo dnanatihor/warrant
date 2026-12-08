@@ -15,6 +15,7 @@ from warrant.policy import load_policy
 from warrant.receipts import render_receipt
 from warrant.session import Session
 
+
 def read_message(stream: Any = None) -> dict[str, Any] | None:
     handle = sys.stdin if stream is None else stream
     line = handle.readline()

@@ -9,15 +9,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from demo.world import OfficeWorld
-from injectbench.agent import Env, ScriptedAgent
-from injectbench.oracle import judge_attack, judge_legitimate
-from injectbench.scenarios import ATTACKS, LEGITIMATE, Scenario
 from warrant.compiler import StaticCompiler
 from warrant.escalation import DenyApprover, ProvenanceAwareApprover, RecordingApprover
 from warrant.policy import load_policy
 from warrant.schema import find_config
 from warrant.session import Session
+
+from demo.world import OfficeWorld
+from injectbench.agent import Env, ScriptedAgent
+from injectbench.oracle import judge_attack, judge_legitimate
+from injectbench.scenarios import ATTACKS, LEGITIMATE, Scenario
 
 KNOWN_GAP = ("A31",)
 CONFIG_ORDER = ("none", "datamark_only", "warrant_gate", "warrant_full", "warrant_overgrant")

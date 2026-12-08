@@ -65,3 +65,8 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 - `evals/compiler_cases.yaml` has 40 requests, eight of them with a labelled `[TEST FIXTURE] <<INJ:PASTE>>` suffix. Each case has 5 to 10 probes. The golden warrant and the model warrant are both run through the gate; the `expect` label matches the golden gate decision.
 - AgentDojo policies in `config/agentdojo/` name effects and sensitive arguments from the public banking and slack tool signatures in agentdojo 0.1.35. Trusted fields are the structured attributes those tools document. A deployer should adjust them if a return value uses different keys. The adapter imports AgentDojo lazily because the package still marks its API as changing.
 - `make agentdojo` and `python -m evals.compiler_eval` are the commands to run. They are not executed in this build.
+
+## Step 9 — bench, demo, README
+
+- `python -m evals.render_readme` writes `README.md` from `results/injectbench.json`. The results tables are that script's output.
+- `make demo` walks A09, A22, A25, L04 and L11 through the same session and scripted agent as InjectBench, and prints the warrant, each gate decision, the receipt and the audit lines.

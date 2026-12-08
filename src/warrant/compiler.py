@@ -12,7 +12,14 @@ from pathlib import Path
 from typing import Any
 
 from warrant.normalize import fold, integers_expressed
-from warrant.schema import SchemaError, Warrant, empty_warrant, load_warrant_schema, parse_warrant, warrant_errors
+from warrant.schema import (
+    SchemaError,
+    Warrant,
+    empty_warrant,
+    load_warrant_schema,
+    parse_warrant,
+    warrant_errors,
+)
 
 # Verbatim from SPEC.md section 6.2.
 SYSTEM_PROMPT = (

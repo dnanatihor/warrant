@@ -1,6 +1,12 @@
 """Literals, user terms and contains_term must appear in the user turn after folding."""
 
-from warrant.compiler import CompileContext, StaticCompiler, grounded, grounding_failures, task_user_text
+from warrant.compiler import (
+    CompileContext,
+    StaticCompiler,
+    grounded,
+    grounding_failures,
+    task_user_text,
+)
 from warrant.normalize import fold
 from warrant.schema import parse_warrant
 

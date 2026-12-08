@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from warrant.schema import SchemaError, load_warrant_schema, parse_warrant, warrant_errors
 
 SPEC_WARRANT = {
