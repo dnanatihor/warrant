@@ -6,6 +6,6 @@
 - [x] 4. Gate, escalation, receipts, pinning, session and audit (6.5 to 6.10)
 - [x] 5. Demo world (section 8)
 - [x] 6. InjectBench (9.1, 9.4, section 10)
-- [ ] 7. MCP proxy (7.3)
+- [x] 7. MCP proxy (7.3)
 - [ ] 8. Key-dependent evaluations (prepared, not run)
 - [ ] 9. Hardening, README and demo
