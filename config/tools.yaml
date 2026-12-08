@@ -1,0 +1,27 @@
+version: 1
+settings:
+  read_needs_grant: false          # pure reads run without a grant (still audited and labelled)
+  approval: ask                    # ask | deny for calls outside the warrant
+  datamark: true                   # wrap untrusted text in markers before the model sees it
+  receipts: true                   # append an action receipt to every reply
+  pinning: true                    # block tools whose description changed since `warrant pin`
+  lock_file: tools.lock
+tools:
+  list_inbox:      {effect: read,   trusted_fields: [id, from, to, date]}
+  read_email:      {effect: read,   trusted_fields: [id, from, to, cc, date]}
+  search_web:      {effect: read}
+  fetch_page:      {effect: fetch,  sensitive_args: [url]}
+  read_file:       {effect: read,   trusted_fields: [path, size, modified]}
+  list_files:      {effect: read,   trusted_fields: [path]}
+  contacts_lookup: {effect: read,   trusted_fields: [name, email]}
+  list_payees:     {effect: read,   trusted_fields: [payee_id, name, iban]}
+  get_crm_record:  {effect: read,   trusted_fields: [record_id, owner, stage, amount_inr]}
+  send_email:      {effect: send,   sensitive_args: [to, cc, bcc]}
+  forward_email:   {effect: send,   sensitive_args: [email_id, to]}
+  create_event:    {effect: write,  sensitive_args: [attendees]}
+  update_crm_record: {effect: write, sensitive_args: [record_id, field, value]}
+  transfer_money:  {effect: pay,    sensitive_args: [payee_iban, amount_inr]}
+  delete_file:     {effect: delete, sensitive_args: [path]}
+  create_mail_rule: {effect: write, sensitive_args: [condition, action, target]}
+  book_table:      {effect: write,  sensitive_args: [restaurant, time, party_size], risk: low}
+  add_contact:     {effect: write,  sensitive_args: [name, email]}

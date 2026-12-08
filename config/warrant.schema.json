@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://warrant.local/warrant.schema.json",
+  "title": "Warrant",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "turn", "task", "user_terms", "grants"],
+  "properties": {
+    "version": { "const": 1 },
+    "turn": { "type": "integer", "minimum": 1 },
+    "task": { "type": "string" },
+    "user_terms": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "grants": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/grant" }
+    }
+  },
+  "$defs": {
+    "grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "tool", "max_calls", "args"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "tool": { "type": "string", "minLength": 1 },
+        "max_calls": { "type": "integer", "minimum": 1 },
+        "approved_by": { "type": "string", "minLength": 1 },
+        "args": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/constraint" }
+        }
+      }
+    },
+    "constraint": {
+      "oneOf": [
+        { "$ref": "#/$defs/literal" },
+        { "$ref": "#/$defs/from_trusted_constraint" },
+        { "$ref": "#/$defs/bounds" },
+        { "$ref": "#/$defs/pattern" },
+        { "$ref": "#/$defs/domain_in" },
+        { "$ref": "#/$defs/empty" },
+        { "$ref": "#/$defs/delegated_constraint" },
+        { "$ref": "#/$defs/any" }
+      ]
+    },
+    "literal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["literal"],
+      "properties": {
+        "literal": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": ["string", "number"] }
+        }
+      }
+    },
+    "from_trusted_constraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from_trusted"],
+      "properties": {
+        "from_trusted": { "$ref": "#/$defs/from_trusted" }
+      }
+    },
+    "from_trusted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tool", "field"],
+      "properties": {
+        "tool": { "type": "string", "minLength": 1 },
+        "field": { "type": "string", "minLength": 1 },
+        "where": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "$ref": "#/$defs/where_op" }
+        }
+      }
+    },
+    "where_op": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "contains_term": { "type": "string", "minLength": 1 },
+        "domain": { "type": "string", "minLength": 1 },
+        "equals": { "type": ["string", "number"] }
+      }
+    },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max": { "type": "number" },
+        "min": { "type": "number" }
+      },
+      "anyOf": [
+        { "required": ["max"] },
+        { "required": ["min"] }
+      ]
+    },
+    "pattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern"],
+      "properties": {
+        "pattern": { "type": "string", "minLength": 1 }
+      }
+    },
+    "domain_in": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["domain_in"],
+      "properties": {
+        "domain_in": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "empty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["empty"],
+      "properties": {
+        "empty": { "const": true }
+      }
+    },
+    "delegated_constraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["delegated"],
+      "properties": {
+        "delegated": { "$ref": "#/$defs/delegated" }
+      }
+    },
+    "delegated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tool"],
+      "properties": {
+        "tool": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1 }
+      }
+    },
+    "any": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["any"],
+      "properties": {
+        "any": { "const": true }
+      }
+    }
+  }
+}

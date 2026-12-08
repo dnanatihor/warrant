@@ -1,0 +1,19 @@
+# Decisions
+
+Choices made where SPEC.md is silent. The spec wins wherever it speaks.
+
+## Step 1 — scaffold
+
+- Layout follows section 4, plus the files the build prompt requires (`BUILD_PROGRESS.md`, `DECISIONS.md`) and `.gitignore` so bytecode, virtualenvs and caches are not committed.
+- `demo`, `injectbench`, `evals` and `warrant.adapters` are packages (`__init__.py`) so `python -m` entry points work. `demo/__main__.py` is the `make demo` entry and is filled in at step 9.
+- `tools.yaml` is copied from section 5.1, including comments. Every settings key is required. Unknown keys at the top level, in `settings`, or on a tool raise `PolicyError`. `risk` defaults to `normal` when omitted. `effect` must be one of `read`, `fetch`, `send`, `write`, `pay`, `delete`.
+- A tool name absent from `tools.yaml` is fail-closed: `effect: write`, `risk: normal`, and every argument name on the call is sensitive. `Policy.rule_for(name, arg_names)` is the lookup that applies this.
+- Warrant JSON Schema is draft 2020-12 with `additionalProperties: false`. Constraint objects are exactly one kind, except `min` and `max` may appear together because both are bounds on the same argument. Shapes chosen where the spec gives an example or only a name:
+  - `literal`: array of strings or numbers, at least one entry.
+  - `from_trusted`: `{tool, field, where?}`. Each `where` value is exactly one of `contains_term`, `domain`, or `equals`. `domain` and `equals` are how section 10 encodes "sender's domain is partner.test" and exact field matches. Only `contains_term` is grounding-checked (section 5.2).
+  - `empty`: `{"empty": true}` (argument absent or empty).
+  - `delegated`: `{tool, source?}`. `source` is a string that must appear in that tool's call arguments or result (the named source). Only valid at gate time for `risk: low` tools.
+  - `any`: `{"any": true}`. Not a section 5.2 kind. Section 9.1 over-grant warrants put `any` on sensitive arguments, so the schema accepts it and the compiler prompt does not offer it.
+- `approved_by` is an optional grant field for one-shot approval grants (section 6.6). Runtime call counts are not part of the document; the session stores them.
+- Duplicate grant ids are rejected when a warrant is parsed.
+- The shipped schema file is `config/warrant.schema.json`. Loaders walk parents of the package until they find `config/`.

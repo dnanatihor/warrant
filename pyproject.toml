@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "warrant"
+version = "0.1.0"
+description = "Deterministic authorization layer for tool-using AI agents."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Rohit Anand" }]
+dependencies = [
+    "pyyaml",
+    "jsonschema",
+]
+
+[project.optional-dependencies]
+llm = ["httpx"]
+agentdojo = ["agentdojo==0.1.35"]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+warrant = "warrant.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+markers = [
+    "llm: live model call; skipped without a key and in CI",
+    "agentdojo: needs the agentdojo extra; skipped in CI",
+]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
