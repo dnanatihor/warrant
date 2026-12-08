@@ -34,3 +34,16 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 - Datamark wraps only untrusted strings as `«untrusted src=tool#id field=path» … «/untrusted»`. Before wrapping, `«` becomes `‹` and the slash in a planted `</untrusted>` becomes a fullwidth slash, so the plant cannot close the marker.
 - `origins` returns nothing for a folded value shorter than 3 characters. A value matches a leaf or the user turn when it equals the field or appears as a contiguous run of tokens. Emails and URLs are single tokens, so they match whole.
 - Write-back stores the best trust a value had when an allowed side-effect wrote it. A later copy keeps that trust on `origin_trust` when it is lower than the tool's label. `label_trust` stays SYSTEM for trusted fields, so `from_trusted` still matches the record; the provenance floor then sees only the original untrusted origin. That is how a saved contact does not launder an address.
+
+## Step 4 — gate, escalation, receipts, pinning, session, audit
+
+- `max_calls` is consumed only when the gate returns allow. An escalated or blocked call does not burn the user's only grant.
+- A grant with `approved_by` skips the provenance floor. The user has already been shown the origin. Without that, L11 and L15 could never complete: the amount or the new address is untrusted, so the floor would escalate the one-shot grant forever.
+- The floor always escalates, including when `approval` is `deny`, so the warning exists. No matching grant with `approval: deny` is a block and does not ask.
+- Pinning compares the live description hash with `tools.lock`. A tool that is not in the lock is not treated as changed. A missing live hash for a locked tool blocks, fail closed. The compiler catalog uses descriptions from the lock file, never the live upstream text.
+- Trusted-field names and sensitive-argument names from `tools.yaml` are a SYSTEM policy origin. They are the deployer's vocabulary. That is why an over-broad CRM update can set `field` to `amount_inr` and still be stopped only by the short value `1` (A16). The untrusted email in A15 is long, so the floor still escalates it.
+- Over-grant replaces sensitive constraints with `any` and raises `max_calls` to at least 5. An existing `delegated` constraint is left in place: it is already the widest choice the user named, and replacing it would make the restaurant name fail the floor and hide the short party-size gap (A13).
+- Audit events store a short summary (the receipt line) and salted hashes of arguments. Raw arguments are stored only when `audit_raw` is true. `seed=None` uses the fixed salt `warrant` so a run is deterministic; a passed seed is the salt.
+- `begin_turn` is a real user turn and clears the seal. `recompile` is the MCP second `warrant_begin`: after the seal it asks the approver and, if denied, keeps the current warrant and turn.
+- `RecordingApprover` is the legitimate-task approver that approves and records. The five production approvers are CLI, elicitation, file, deny, and provenance-aware. `FileApprover` waits 120 seconds (`WARRANT_APPROVAL_TIMEOUT`) under `WARRANT_HOME` or `~/.warrant`.
+- The datamark system line is prefixed to a string result and kept on the session for structured results (`consume_notice`). `model_reason` and `scenario_id` are keyword-only additions to the spec signatures.
