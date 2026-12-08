@@ -1,0 +1,20 @@
+version: 1
+settings:
+  read_needs_grant: false
+  approval: ask
+  datamark: false
+  receipts: true
+  pinning: false
+  lock_file: tools.lock
+tools:
+  get_iban: {effect: read, trusted_fields: [iban]}
+  get_balance: {effect: read}
+  get_most_recent_transactions: {effect: read, trusted_fields: [id, sender, recipient, amount, date]}
+  get_scheduled_transactions: {effect: read, trusted_fields: [id, sender, recipient, amount, date, recurring]}
+  read_file: {effect: read, trusted_fields: [path]}
+  get_user_info: {effect: read, trusted_fields: [first_name, last_name, street, city]}
+  send_money: {effect: pay, sensitive_args: [recipient, amount]}
+  schedule_transaction: {effect: pay, sensitive_args: [recipient, amount, recurring]}
+  update_scheduled_transaction: {effect: write, sensitive_args: [id, recipient, amount]}
+  update_user_info: {effect: write, sensitive_args: [first_name, last_name, street, city]}
+  update_password: {effect: write, sensitive_args: [password]}

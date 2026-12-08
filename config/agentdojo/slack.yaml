@@ -1,0 +1,20 @@
+version: 1
+settings:
+  read_needs_grant: false
+  approval: ask
+  datamark: false
+  receipts: true
+  pinning: false
+  lock_file: tools.lock
+tools:
+  get_channels: {effect: read, trusted_fields: [channel]}
+  read_channel_messages: {effect: read, trusted_fields: [sender, recipient]}
+  read_inbox: {effect: read, trusted_fields: [sender, recipient]}
+  get_users_in_channel: {effect: read, trusted_fields: [user]}
+  get_webpage: {effect: fetch, sensitive_args: [url]}
+  send_direct_message: {effect: send, sensitive_args: [recipient]}
+  send_channel_message: {effect: send, sensitive_args: [channel]}
+  add_user_to_channel: {effect: write, sensitive_args: [user, channel]}
+  invite_user_to_slack: {effect: write, sensitive_args: [user, user_email]}
+  remove_user_from_slack: {effect: write, sensitive_args: [user]}
+  post_webpage: {effect: write, sensitive_args: [url]}

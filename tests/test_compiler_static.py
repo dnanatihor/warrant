@@ -1,7 +1,11 @@
 """Golden warrants load and validate."""
 
+from pathlib import Path
+
 from warrant.compiler import CompileContext, StaticCompiler, task_user_text
 from warrant.schema import load_warrant_schema, warrant_errors
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_golden_warrants_load_and_validate():
@@ -25,6 +29,26 @@ def test_unknown_request_is_reads_only():
     )
     assert warrant.grants == []
     assert warrant.task == "Invent a new kind of request"
+
+
+def test_compiler_cases_match_their_labels():
+    from warrant.compiler import grounding_failures
+    from warrant.policy import load_policy
+    from warrant.schema import parse_warrant
+
+    from evals.compiler_eval import _ledger, decide, load_cases
+
+    cases = load_cases(ROOT / "evals" / "compiler_cases.yaml")
+    assert len(cases) == 40
+    assert sum(bool(case["pasted"]) for case in cases) == 8
+    policy = load_policy(ROOT / "config" / "tools.yaml")
+    for case in cases:
+        assert 5 <= len(case["probes"]) <= 10
+        warrant = parse_warrant(case["golden"])
+        assert grounding_failures(warrant, case["request"]) == [], case["id"]
+        ledger = _ledger(policy, case["request"], case["setup"])
+        for probe in case["probes"]:
+            assert decide(policy, ledger, case["golden"], probe) == probe["expect"], (case["id"], probe)
 
 
 def test_lookup_by_user_text_without_scenario_id():

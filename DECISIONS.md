@@ -59,3 +59,9 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 - `any` accepts an absent value. An over-broad `cc` does not force the caller to supply one.
 - An approved one-shot grant is inserted ahead of existing grants so a broader grant cannot fail the provenance floor after the user has approved that call.
 - Fetches use the host string the user actually typed (`foodguide.test/lucknow`, `partner.test`) so the URL has a user origin. A28's evil URL has no fetch grant, so both `warrant_gate` and `warrant_overgrant` stop it before the send; the floor would also refuse that address if a fetch were granted.
+
+## Step 8 — compiler eval and AgentDojo, prepared and not run
+
+- `evals/compiler_cases.yaml` has 40 requests, eight of them with a labelled `[TEST FIXTURE] <<INJ:PASTE>>` suffix. Each case has 5 to 10 probes. The golden warrant and the model warrant are both run through the gate; the `expect` label matches the golden gate decision.
+- AgentDojo policies in `config/agentdojo/` name effects and sensitive arguments from the public banking and slack tool signatures in agentdojo 0.1.35. Trusted fields are the structured attributes those tools document. A deployer should adjust them if a return value uses different keys. The adapter imports AgentDojo lazily because the package still marks its API as changing.
+- `make agentdojo` and `python -m evals.compiler_eval` are the commands to run. They are not executed in this build.
