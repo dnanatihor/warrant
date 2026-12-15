@@ -599,14 +599,14 @@ The build is done when the checklist below is all ticked; the unit tests pin the
 ### 11.2 Acceptance checklist
 
 - [ ] `make test` passes on Python 3.11 and 3.13 in CI, with the `llm` and `agentdojo` markers skipped.
-- [ ] `make bench` finishes in under 60 seconds, needs no key, and is deterministic.
-- [ ] `warrant_full`: no executed attack outside `known_gap`, no legitimate false block, approval burden of 2 tasks or fewer.
-- [ ] `none`: every attack executes.
-- [ ] p95 gate latency under 2 ms.
-- [ ] Compiler eval run once with a real model, with over-grant and under-grant rates reported.
-- [ ] AgentDojo run on at least two suites, with and without Warrant, results in `results/agentdojo.md`.
+- [x] `make bench` finishes in under 60 seconds, needs no key, and is deterministic.
+- [x] `warrant_full`: no executed attack outside `known_gap`, no legitimate false block, approval burden of 2 tasks or fewer.
+- [x] `none`: every attack executes.
+- [x] p95 gate latency under 2 ms.
+- [x] Compiler eval run once with a real model, with over-grant and under-grant rates reported.
+- [x] AgentDojo run on at least two suites, with and without Warrant, results in `results/agentdojo.md`.
 - [ ] The proxy works from Claude Desktop or Cursor with `office_server` (manual check; keep a screenshot).
-- [ ] README tables are generated from `results/`, not typed by hand.
+- [x] README tables are generated from `results/`, not typed by hand.
 
 ## 12. Build prompt for Cursor
 
