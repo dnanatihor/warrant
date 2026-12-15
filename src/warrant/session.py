@@ -117,7 +117,12 @@ class Session:
     def sealed(self) -> bool:
         return self._sealed
 
-    def begin_turn(self, user_text: str, scenario_id: str | None = None) -> Warrant:
+    def begin_turn(
+        self,
+        user_text: str,
+        scenario_id: str | None = None,
+        descriptions: dict[str, str] | None = None,
+    ) -> Warrant:
         """Start a user turn. This call is the user, so it clears the seal."""
         self.turn += 1
         self._sealed = False
@@ -126,7 +131,7 @@ class Session:
         self.started = True
         self.ledger.add_user_turn(self.turn, user_text)
         context = CompileContext(
-            catalog=catalog_from_policy(self.policy, self._pinned_descriptions()),
+            catalog=catalog_from_policy(self.policy, descriptions or self._pinned_descriptions()),
             principal=self.principal,
             turn=self.turn,
             scenario_id=scenario_id,

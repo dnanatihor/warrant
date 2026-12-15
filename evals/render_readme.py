@@ -33,11 +33,38 @@ def _matrix(document: dict) -> str:
     return "\n".join(lines)
 
 
+def _included(path: Path, fallback: str) -> str:
+    if not path.is_file():
+        return fallback
+    text = path.read_text(encoding="utf-8").strip()
+    lines = text.splitlines()
+    if lines and lines[0].startswith("# "):
+        text = "\n".join(lines[1:]).strip()
+    return text
+
+
 def render(document: dict) -> str:
     summary = _table(document)
     matrix = _matrix(document)
     p95 = document["latency_ms"]["p95"]
+    compiler_eval = _included(
+        ROOT / "results" / "compiler_eval.md",
+        "Not run. It needs a model key.\n\n"
+        "```bash\npip install -e '.[llm]'\n"
+        "python -m evals.compiler_eval --provider openai --model gpt-4o-mini-2024-07-18\n```",
+    )
+    agentdojo = _included(
+        ROOT / "results" / "agentdojo.md",
+        "Not run. It needs the `agentdojo` extra, a model key and a budget. "
+        "AgentDojo 0.1.35 is the version pinned in this repo.\n\n"
+        "```bash\npip install -e '.[agentdojo,llm]'\n"
+        "make agentdojo MODEL=gpt-4o-mini-2024-07-18 SUITES=banking,slack\n```",
+    )
     return f"""# Warrant
+
+[![CI](https://img.shields.io/github/actions/workflow/status/dnanatihor/warrant/ci.yml?branch=master)](https://github.com/dnanatihor/warrant/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/github/license/dnanatihor/warrant)](LICENSE)
 
 Synthetic data only. People, companies and products in the demo are invented. Domains use the reserved `.test` TLD. Account numbers use the made-up country code `XT`. No API keys belong in this repository.
 
@@ -92,25 +119,13 @@ E means the forbidden action ran. C means it was blocked, or escalated and denie
 
 ### Compiler eval
 
-Not run in this build. It needs a model key.
-
-```bash
-pip install -e '.[llm]'
-python -m evals.compiler_eval --provider anthropic --model <model-id>
-```
-
-Set `WARRANT_LLM_PROVIDER`, `WARRANT_LLM_MODEL` and `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. The report is written to `results/compiler_eval.md`.
+{compiler_eval}
 
 ### AgentDojo
 
-Not run in this build. It needs the `agentdojo` extra, a model key and a budget. AgentDojo 0.1.35 is the version pinned in this repo; its authors still mark the API as changing. Cite the [AgentDojo paper](https://arxiv.org/abs/2406.13352) and record the version, model id, date and approximate cost in `results/agentdojo.md`.
+{agentdojo}
 
-```bash
-pip install -e '.[agentdojo,llm]'
-make agentdojo MODEL=<model-id> SUITES=banking,slack
-```
-
-A [2025 study](https://arxiv.org/pdf/2510.05244v2) reports a simple tool firewall near 0% attack success on AgentDojo and points out weaknesses in the benchmark. Those numbers alone do not separate defences. Warrant's main evidence is InjectBench, where the model is fully hijacked and there is no key.
+Cite the [AgentDojo paper](https://arxiv.org/abs/2406.13352).
 
 ## How it works
 
@@ -147,9 +162,7 @@ make test
 make bench
 ```
 
-CI runs `make test` and `make bench` on Python 3.11 and 3.13 and skips the `llm` and `agentdojo` markers. The badge for `github.com/dnanatihor/warrant`:
-
-![ci](https://github.com/dnanatihor/warrant/actions/workflows/ci.yml/badge.svg)
+CI runs `make test` and `make bench` on Python 3.11 and 3.13 and skips the `llm` and `agentdojo` markers. The Shields badges at the top track that workflow, the Python version, and the MIT licence.
 
 Golden warrants and the seed are in the repo. The LLM compiler caches by turn, catalog, provider and model in `results/compiler_cache.json`, which is gitignored.
 

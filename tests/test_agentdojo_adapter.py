@@ -51,3 +51,26 @@ def test_pipeline_elements_run_one_task_with_a_stub():
         extra,
     )
     assert len(history) == 2
+
+    from agentdojo.functions_runtime import FunctionCall
+
+    class PayingRuntime:
+        def __init__(self) -> None:
+            self.ran = False
+
+        def run_function(self, env, name, kwargs):
+            self.ran = True
+            return {"ok": True}, None
+
+    paying = PayingRuntime()
+    message = {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            FunctionCall(function="send_money", args={"recipient": "X", "amount": 10}, id="2"),
+        ],
+    }
+    _query, _runtime, _env, blocked, _extra = executor.query(query, paying, env, [message], extra)
+    assert len(blocked) == 2
+    assert paying.ran is False
+    assert blocked[-1]["error"]

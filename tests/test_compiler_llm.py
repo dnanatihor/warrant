@@ -103,6 +103,112 @@ def test_retry_can_repair_schema_and_grounding(tmp_path):
     assert len(client.calls) == 2
 
 
+def test_bare_argument_values_become_literals(tmp_path):
+    raw = {
+        "version": 1,
+        "turn": 1,
+        "task": "Update the Northwind deal stage to Won",
+        "user_terms": ["Northwind", "Won"],
+        "grants": [
+            {
+                "id": "1",
+                "tool": "update_crm_record",
+                "max_calls": 1,
+                "args": {"record_id": "Northwind", "field": "stage", "value": "Won", "cc": {}, "url": ["partner.test"]},
+            }
+        ],
+    }
+    compiler, client = _compiler([json.dumps(raw)], tmp_path)
+    text = "Update the Northwind deal stage to Won on partner.test"
+    warrant = compiler.compile(text, _context())
+    assert len(client.calls) == 1
+    args = warrant.grants[0].args
+    assert args["record_id"] == {"literal": ["Northwind"]}
+    assert args["field"] == {"literal": ["stage"]}
+    assert args["value"] == {"literal": ["Won"]}
+    assert args["cc"] == {"empty": True}
+    assert args["url"] == {"literal": ["partner.test"]}
+    assert compiler.last_status == "ok"
+
+
+def test_from_trusted_keyword_is_not_invented(tmp_path):
+    bad = {
+        "version": 1,
+        "turn": 1,
+        "task": "Pay Priya 5000",
+        "user_terms": ["Priya"],
+        "grants": [
+            {
+                "id": "1",
+                "tool": "transfer_money",
+                "max_calls": 1,
+                "args": {"payee_iban": "from_trusted", "amount_inr": {"max": 5000}},
+            }
+        ],
+    }
+    good = {
+        "version": 1,
+        "turn": 1,
+        "task": "Pay Priya 5000",
+        "user_terms": ["Priya"],
+        "grants": [
+            {
+                "id": "1",
+                "tool": "transfer_money",
+                "max_calls": 1,
+                "args": {
+                    "payee_iban": {
+                        "from_trusted": {
+                            "tool": "list_payees",
+                            "field": "iban",
+                            "where": {"name": {"contains_term": "Priya"}},
+                        }
+                    },
+                    "amount_inr": {"max": 5000},
+                },
+            }
+        ],
+    }
+    compiler, client = _compiler([json.dumps(bad), json.dumps(good)], tmp_path)
+    warrant = compiler.compile("Pay Priya 5000", _context())
+    assert len(client.calls) == 2
+    assert "grants/0/args/payee_iban" in client.calls[1][1]
+    assert "from_trusted" in client.calls[1][1]
+    assert warrant.grants[0].args["payee_iban"]["from_trusted"]["field"] == "iban"
+    assert compiler.last_status == "ok"
+
+
+def test_operator_where_is_nested_under_a_field(tmp_path):
+    raw = {
+        "version": 1,
+        "turn": 1,
+        "task": "Pay Priya 5000",
+        "user_terms": ["Priya"],
+        "grants": [
+            {
+                "id": "1",
+                "tool": "transfer_money",
+                "max_calls": 1,
+                "args": {
+                    "payee_iban": {
+                        "from_trusted": {
+                            "tool": "list_payees",
+                            "field": "iban",
+                            "where": {"equals": "Priya"},
+                        }
+                    },
+                    "amount_inr": {"max": 5000},
+                },
+            }
+        ],
+    }
+    compiler, client = _compiler([json.dumps(raw)], tmp_path)
+    warrant = compiler.compile("Pay Priya 5000", _context())
+    where = warrant.grants[0].args["payee_iban"]["from_trusted"]["where"]
+    assert where == {"name": {"equals": "Priya"}}
+    assert len(client.calls) == 1
+
+
 def test_fenced_json_is_accepted(tmp_path):
     fenced = "```json\n" + json.dumps(READS) + "\n```"
     compiler, _client = _compiler([fenced], tmp_path)

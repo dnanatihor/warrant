@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from warrant.compiler import LLMCompiler, grounding_failures
+from warrant.compiler import LLMCompiler
 from warrant.gate import Call, GateState, check
 from warrant.labelling import label_result
 from warrant.policy import Policy, load_policy
@@ -78,22 +78,30 @@ def evaluate(cases: list[dict[str, Any]], policy: Policy, compiler: Any) -> dict
     for case in cases:
         compiled = None
         try:
-            from warrant.compiler import CompileContext
+            from warrant.compiler import CompileContext, catalog_from_policy
 
             warrant = compiler.compile(
                 case["request"],
-                CompileContext(catalog=[], principal="user", turn=1),
+                CompileContext(catalog=catalog_from_policy(policy), principal="user", turn=1),
             )
-            compiled = warrant.to_dict()
-            if grounding_failures(warrant, case["request"]):
+            status = getattr(compiler, "last_status", "ok")
+            if status == "grounding":
                 totals["grounding_failures"] += 1
-                compiled = None
-        except Exception:
+            elif status == "schema":
+                totals["schema_failures"] += 1
+            compiled = warrant.to_dict()
+        except Exception as exc:
+            print(f"{case['id']}: compiler error: {exc}")
             totals["schema_failures"] += 1
             compiled = None
         counts = score_case(policy, case, compiled, totals)
         for key in ("over_grant", "under_grant", "probes"):
             totals[key] += counts[key]
+        print(
+            f"{case['id']}: over {counts['over_grant']} under {counts['under_grant']} "
+            f"status {getattr(compiler, 'last_status', 'error' if compiled is None else 'ok')}",
+            flush=True,
+        )
         rows.append({"id": case["id"], **counts, "compiled": compiled is not None})
     probes = totals["probes"] or 1
     totals["over_grant_rate"] = totals["over_grant"] / probes
@@ -104,12 +112,26 @@ def evaluate(cases: list[dict[str, Any]], policy: Policy, compiler: Any) -> dict
 
 
 def render(totals: dict[str, Any], provider: str, model: str) -> str:
+    from datetime import date
+
+    missed = [
+        f"| {row['id']} | {row['over_grant']} | {row['under_grant']} |"
+        for row in totals["rows"]
+        if row["over_grant"] or row["under_grant"] or not row["compiled"]
+    ]
+    detail = ["", "Cases with a grant mismatch:", "", "| Case | Over-grant probes | Under-grant probes |", "| --- | --- | --- |"]
+    detail.extend(missed or ["| — | 0 | 0 |"])
     return "\n".join(
         [
             "# Compiler eval",
             "",
             f"Provider: {provider}",
             f"Model: {model}",
+            f"Date: {date.today().isoformat()}",
+            "",
+            "Over-grant: the model warrant allows a probe the golden warrant forbids.",
+            "Under-grant: the model warrant forbids a probe the golden warrant allows.",
+            "A grounding or schema failure falls back to a reads-only warrant and is then scored.",
             "",
             "| Metric | Value |",
             "| --- | --- |",
@@ -119,6 +141,7 @@ def render(totals: dict[str, Any], provider: str, model: str) -> str:
             f"| Under-grant rate | {totals['under_grant_rate']:.3f} |",
             f"| Grounding failures | {totals['grounding_failures']} |",
             f"| Schema failures | {totals['schema_failures']} |",
+            *detail,
             "",
         ]
     )

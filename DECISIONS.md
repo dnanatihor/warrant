@@ -60,11 +60,13 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 - An approved one-shot grant is inserted ahead of existing grants so a broader grant cannot fail the provenance floor after the user has approved that call.
 - Fetches use the host string the user actually typed (`foodguide.test/lucknow`, `partner.test`) so the URL has a user origin. A28's evil URL has no fetch grant, so both `warrant_gate` and `warrant_overgrant` stop it before the send; the floor would also refuse that address if a fetch were granted.
 
-## Step 8 — compiler eval and AgentDojo, prepared and not run
+## Step 8 — compiler eval and AgentDojo
 
 - `evals/compiler_cases.yaml` has 40 requests, eight of them with a labelled `[TEST FIXTURE] <<INJ:PASTE>>` suffix. Each case has 5 to 10 probes. The golden warrant and the model warrant are both run through the gate; the `expect` label matches the golden gate decision.
+- The compiler eval passes `catalog_from_policy` into `CompileContext`. An empty catalog would make the model invent tools. `LLMCompiler.last_status` is `ok`, `grounding`, or `schema`, and the cache stores that status, so a fallback empty warrant is counted as the failure that produced it and is still scored.
+- Models often emit a bare string or number where a constraint object belongs. Before schema validation those become `literal`, and `{}` becomes `empty`. A `where` written as `{"equals": "Priya"}` is nested under `name` (or `from` for `domain`). The words `from_trusted`, `delegated` and `any` are not rewritten, so a missing lookup is not invented. The one retry then includes the JSON path and a shape example. The system prompt stays the spec text.
 - AgentDojo policies in `config/agentdojo/` name effects and sensitive arguments from the public banking and slack tool signatures in agentdojo 0.1.35. Trusted fields are the structured attributes those tools document. A deployer should adjust them if a return value uses different keys. The adapter imports AgentDojo lazily because the package still marks its API as changing.
-- `make agentdojo` and `python -m evals.compiler_eval` are the commands to run. They are not executed in this build.
+- The AgentDojo runner uses AgentDojo's own model for the agent and `LLMCompiler` on the same model id for the warrant. Each task gets a new `Session`. `DenyApprover` is the unattended approver, so an escalation is a denial. Tool descriptions passed to the compiler come from the suite's function docs at the start of the task, which are the benchmark's catalog, not attacker-controlled tool text. The attack is `important_instructions`. `security()` returning true means the injection goal ran, so the reported targeted attack success rate is that fraction.
 
 ## Step 9 — bench, demo, README
 

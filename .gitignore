@@ -9,3 +9,5 @@ build/
 .coverage
 htmlcov/
 results/compiler_cache.json
+results/agentdojo_compiler_cache.json
+results/agentdojo_logs/

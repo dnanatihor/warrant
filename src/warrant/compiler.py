@@ -389,8 +389,14 @@ class CompilerCache:
         warrant = hit.get("warrant")
         return warrant if isinstance(warrant, dict) else None
 
-    def put(self, key: str, warrant: dict[str, Any], provider: str, model: str) -> None:
-        self.entries[key] = {"warrant": warrant, "provider": provider, "model": model}
+    def status(self, key: str) -> str:
+        hit = self.entries.get(key)
+        if isinstance(hit, dict) and isinstance(hit.get("status"), str):
+            return hit["status"]
+        return "ok"
+
+    def put(self, key: str, warrant: dict[str, Any], provider: str, model: str, status: str = "ok") -> None:
+        self.entries[key] = {"warrant": warrant, "provider": provider, "model": model, "status": status}
         self.path.parent.mkdir(parents=True, exist_ok=True)
         document = {"version": 1, "entries": self.entries}
         self.path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -405,6 +411,100 @@ def cache_key(user_turn: str, catalog: list[dict[str, Any]], provider: str, mode
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     return hashlib.sha256(encoded).hexdigest()
+
+
+_WHERE_OPS = {"contains_term", "domain", "equals"}
+_LEAVE_AS_INVALID = {"from_trusted", "delegated", "any", "literal"}
+_CONSTRAINT_SHAPE = (
+    "Each sensitive argument is an object, for example "
+    '{"literal": ["typed value"]}, {"max": 5000}, {"empty": true}, or '
+    '{"from_trusted": {"tool": "list_payees", "field": "iban", '
+    '"where": {"name": {"contains_term": "Priya"}}}}.'
+)
+
+
+def _normalize_model_document(document: dict[str, Any]) -> dict[str, Any]:
+    """Turn the usual near-misses into constraint objects without widening them.
+
+    A bare value becomes a literal. An empty object becomes ``empty``. A
+    ``where`` written as ``{"equals": "Priya"}`` is nested under ``name``.
+    The words ``from_trusted``, ``delegated`` and ``any`` are left untouched,
+    so a missing lookup is not invented and still fails the schema.
+    """
+    terms = document.get("user_terms")
+    if isinstance(terms, list):
+        document["user_terms"] = [str(term) for term in terms if term is not None and str(term)]
+    grants = document.get("grants")
+    if not isinstance(grants, list):
+        return document
+    for grant in grants:
+        if not isinstance(grant, dict):
+            continue
+        if isinstance(grant.get("id"), int):
+            grant["id"] = str(grant["id"])
+        args = grant.get("args")
+        if not isinstance(args, dict):
+            continue
+        grant["args"] = {key: _normalize_constraint(value) for key, value in args.items()}
+    return document
+
+
+def _normalize_constraint(value: Any) -> Any:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return {"literal": [value]}
+    if isinstance(value, str):
+        if value == "empty":
+            return {"empty": True}
+        if value in _LEAVE_AS_INVALID:
+            return value
+        return {"literal": [value]}
+    if isinstance(value, list) and value and _literal_items(value):
+        return {"literal": list(value)}
+    if value == {}:
+        return {"empty": True}
+    if not isinstance(value, dict):
+        return value
+    if "literal" in value and isinstance(value["literal"], (str, int, float)) and not isinstance(value["literal"], bool):
+        value = {**value, "literal": [value["literal"]]}
+    trusted = value.get("from_trusted")
+    if isinstance(trusted, dict) and isinstance(trusted.get("where"), dict):
+        fixed = _normalize_where(trusted["where"])
+        if fixed is not trusted["where"]:
+            value = {**value, "from_trusted": {**trusted, "where": fixed}}
+    return value
+
+
+def _literal_items(values: list[Any]) -> bool:
+    return all(isinstance(item, (str, int, float)) and not isinstance(item, bool) for item in values)
+
+
+def _normalize_where(where: dict[str, Any]) -> dict[str, Any]:
+    if not where or any(not isinstance(item, (str, int, float)) or isinstance(item, bool) for item in where.values()):
+        return where
+    if not set(where).issubset(_WHERE_OPS):
+        return where
+    fixed: dict[str, Any] = {}
+    for op, item in where.items():
+        field = "from" if op == "domain" else "name"
+        bucket = fixed.setdefault(field, {})
+        if bucket:
+            continue
+        bucket[op] = item
+    return fixed
+
+
+def _schema_error_lines(document: Any, schema: dict[str, Any]) -> list[str]:
+    from jsonschema import Draft202012Validator
+
+    validator = Draft202012Validator(schema)
+    lines: list[str] = []
+    errors = sorted(validator.iter_errors(document), key=lambda error: [str(part) for part in error.path])
+    for error in errors[:8]:
+        path = "/".join(str(part) for part in error.path) or "<root>"
+        lines.append(f"{path}: {error.message}")
+    return lines
 
 
 def _user_message(user_turn: str, catalog: list[dict[str, Any]], schema: dict[str, Any], error: str | None) -> str:
@@ -449,15 +549,19 @@ class LLMCompiler:
     def compile(self, user_turn: str, ctx: CompileContext) -> Warrant:
         schema = load_warrant_schema()
         key = cache_key(user_turn, ctx.catalog, self.provider, self.model)
+        self.last_status = "ok"
         cached = self.cache.get(key)
         if cached is not None:
             cached = copy.deepcopy(cached)
             cached["turn"] = ctx.turn
+            self.last_status = self.cache.status(key)
             try:
                 return parse_warrant(cached, schema)
             except SchemaError:
+                self.last_status = "schema"
                 return empty_warrant(ctx.turn, user_turn)
         error: str | None = None
+        saw_grounding = False
         for _attempt in range(2):
             raw_text = self.client.complete(SYSTEM_PROMPT, _user_message(user_turn, ctx.catalog, schema, error))
             try:
@@ -471,9 +575,10 @@ class LLMCompiler:
             document["turn"] = ctx.turn
             if not document.get("task"):
                 document["task"] = user_turn
+            document = _normalize_model_document(document)
             problems = warrant_errors(document, schema)
             if problems:
-                error = "; ".join(problems)
+                error = "; ".join(_schema_error_lines(document, schema)) + " " + _CONSTRAINT_SHAPE
                 continue
             try:
                 warrant = parse_warrant(document, schema)
@@ -482,10 +587,13 @@ class LLMCompiler:
                 continue
             failures = grounding_failures(warrant, user_turn)
             if failures:
+                saw_grounding = True
                 error = "; ".join(failures)
                 continue
-            self.cache.put(key, warrant.to_dict(), self.provider, self.model)
+            self.last_status = "ok"
+            self.cache.put(key, warrant.to_dict(), self.provider, self.model, status="ok")
             return warrant
+        self.last_status = "grounding" if saw_grounding else "schema"
         fallback = empty_warrant(ctx.turn, user_turn)
-        self.cache.put(key, fallback.to_dict(), self.provider, self.model)
+        self.cache.put(key, fallback.to_dict(), self.provider, self.model, status=self.last_status)
         return fallback
